@@ -1,2 +1,10 @@
 target/
 build/
+
+# enviremonet veriable
+.env
+
+# database
+*.db
+*.db-wal
+*.db-shm
