@@ -2,24 +2,24 @@ use serde::Serialize;
 
 
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
-struct ElectionSetting {
-    id: i64,
-    status: String,
-    start_at: Option<String>,
-    end_at: Option<String>,
-    updated_at: String,
-    publish_result: bool,
+pub struct ElectionSetting {
+    pub id: i64,
+    pub status: String,
+    pub start_at: Option<String>,
+    pub end_at: Option<String>,
+    pub updated_at: String,
+    pub publish_result: bool,
 }
 
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
-struct Candidate {
-    id: i64,
-    number: i64,
-    leader: String,
-    co_leader: String,
-    photo_url: Option<String>,
-    tagline: Option<String>,
-    vision: Option<String>,
-    mission: Option<String>,
-    created_at: String,
+pub struct Candidate {
+    pub id: i64,
+    pub number: i64,
+    pub leader: String,
+    pub co_leader: String,
+    pub photo_url: Option<String>,
+    pub tagline: Option<String>,
+    pub vision: Option<String>,
+    pub mission: Option<String>,
+    pub created_at: String,
 }
