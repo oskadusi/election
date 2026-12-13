@@ -1,11 +1,12 @@
 mod db;
 mod models;
 mod routes;
+mod seed;
 
 use axum::{Router, routing::get};
 use sqlx::SqlitePool;
 
-use crate::routes::{health_check, candidates_check, election_settings_check};
+use crate::routes::{candidates_check, election_settings_check, health_check};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -21,15 +22,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let pool = db::init_db(&database_url)
         .await
         .expect("failed initiating database");
+
+    println!("database ready");
+
+    if std::env::args().any(|arg| arg == "--seed") {
+        seed::run(&pool).await?;
+        return Ok(());
+    }
+
     let state = AppState { pool };
-    
+
     let app = Router::new()
         .route("/health", get(health_check))
         .route("/api/candidates", get(candidates_check))
         .route("/api/settings", get(election_settings_check))
         .with_state(state);
-
-    println!("database ready");
 
     let port = std::env::var("PORT")?;
     let adr = format!("0.0.0.0:{}", port);
@@ -38,4 +45,3 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     axum::serve(listener, app).await?;
     Ok(())
 }
-

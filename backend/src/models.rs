@@ -1,6 +1,5 @@
 use serde::Serialize;
 
-
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
 pub struct ElectionSetting {
     pub id: i64,

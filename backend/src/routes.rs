@@ -1,23 +1,23 @@
 use crate::AppState;
 use axum::{Json, extract::State, http::StatusCode};
 
-use crate::models::{ElectionSetting, Candidate};
+use crate::models::{Candidate, ElectionSetting};
 
 pub async fn health_check(
     State(state): State<AppState>,
 ) -> Result<Json<serde_json::Value>, StatusCode> {
-
-    sqlx::query("SELECT 1").execute(&state.pool).await
-    .map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?;
+    sqlx::query("SELECT 1")
+        .execute(&state.pool)
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     Ok(Json(
-        serde_json::json!({ "status": "ok", "database": "connected"})
+        serde_json::json!({ "status": "ok", "database": "connected"}),
     ))
 }
 pub async fn election_settings_check(
     State(state): State<AppState>,
 ) -> Result<Json<ElectionSetting>, StatusCode> {
-
     let settings = sqlx::query_as::<_, ElectionSetting>(
         "SELECT id, status, start_at, end_at, updated_at, publish_results FROM election_settings WHERE id = 1",
     )
@@ -25,9 +25,7 @@ pub async fn election_settings_check(
     .await
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    Ok(Json(
-      settings 
-    ))
+    Ok(Json(settings))
 }
 pub async fn candidates_check(
     State(state): State<AppState>,
@@ -39,7 +37,5 @@ pub async fn candidates_check(
     .await
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    Ok(Json(
-        candidates
-    ))
+    Ok(Json(candidates))
 }
