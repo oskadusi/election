@@ -3,7 +3,7 @@ On Develop
 
 ## Tech Stack
 ### Frontend
-- React Typescript
+- Svelte Typescript
 - Bun Package manager
 - schadcn ui 
 - Magic ui
