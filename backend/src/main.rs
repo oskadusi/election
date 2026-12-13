@@ -5,10 +5,12 @@ mod seed;
 mod cache;
 
 use std::sync::Arc;
-use tokio::sync::RwLock;
 
+use tokio::sync::RwLock;
 use axum::{Router, routing::get};
+use axum::http::{HeaderValue, Method, header};
 use sqlx::SqlitePool;
+use tower_http::cors::CorsLayer;
 
 use crate::routes::{candidates_check, election_settings_check, health_check};
 use crate::cache::AppCache;
@@ -40,15 +42,26 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cache = Arc::new(RwLock::new(cache_data));
     let state = AppState{pool, cache};
 
+    
+
+    let frontend_origin = std::env::var("FRONTEND_ORIGIN")?;
+    let cors = CorsLayer::new()
+        .allow_origin(frontend_origin.parse::<HeaderValue>()?)
+        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
+        .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE]);
+
     let app = Router::new()
         .route("/health", get(health_check))
         .route("/api/candidates", get(candidates_check))
         .route("/api/settings", get(election_settings_check))
-        .with_state(state);
+        .with_state(state)
+        .layer(cors);
+
 
     let port = std::env::var("PORT")?;
     let adr = format!("0.0.0.0:{}", port);
     let listener = tokio::net::TcpListener::bind(&adr).await?;
+    println!("server is listening...");
 
     axum::serve(listener, app).await?;
     Ok(())
