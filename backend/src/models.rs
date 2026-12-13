@@ -8,7 +8,7 @@ pub struct ElectionSetting {
     pub start_at: Option<String>,
     pub end_at: Option<String>,
     pub updated_at: String,
-    pub publish_result: bool,
+    pub publish_results: bool,
 }
 
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
