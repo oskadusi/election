@@ -2,15 +2,21 @@ mod db;
 mod models;
 mod routes;
 mod seed;
+mod cache;
+
+use std::sync::Arc;
+use tokio::sync::RwLock;
 
 use axum::{Router, routing::get};
 use sqlx::SqlitePool;
 
 use crate::routes::{candidates_check, election_settings_check, health_check};
+use crate::cache::AppCache;
 
 #[derive(Clone)]
 pub struct AppState {
     pub pool: SqlitePool,
+    pub cache: Arc<RwLock<AppCache>>
 }
 
 #[tokio::main]
@@ -30,7 +36,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
 
-    let state = AppState { pool };
+    let cache_data = AppCache::load(&pool).await?;
+    let cache = Arc::new(RwLock::new(cache_data));
+    let state = AppState{pool, cache};
 
     let app = Router::new()
         .route("/health", get(health_check))
