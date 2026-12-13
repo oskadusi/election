@@ -10,7 +10,10 @@ pub async fn init_db(database_url: &str) -> Result<SqlitePool, sqlx::Error> {
         .busy_timeout(Duration::from_secs(5))
         .foreign_keys(true);
 
-    let pool = SqlitePoolOptions::new().max_connections(5).connect_with(option).await?;
+    let pool = SqlitePoolOptions::new()
+        .max_connections(5)
+        .connect_with(option)
+        .await?;
 
     sqlx::migrate!("./migrations").run(&pool).await?;
 
