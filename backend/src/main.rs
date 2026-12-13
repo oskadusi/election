@@ -1,7 +1,11 @@
 mod db;
+mod models;
+mod routes;
 
-use axum::{Json, Router, extract::State, http::StatusCode, routing::get};
+use axum::{Router, routing::get};
 use sqlx::SqlitePool;
+
+use crate::routes::health_check;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -31,14 +35,3 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-async fn health_check(
-    State(state): State<AppState>,
-) -> Result<Json<serde_json::Value>, StatusCode> {
-
-    sqlx::query("SELECT 1").execute(&state.pool).await
-    .map_err(|_|StatusCode::INTERNAL_SERVER_ERROR)?;
-
-    Ok(Json(
-        serde_json::json!({ "status": "ok", "database": "connected"})
-    ))
-}
