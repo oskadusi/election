@@ -11,7 +11,7 @@ pub async fn run(pool: &sqlx::SqlitePool) -> Result<(), sqlx::Error> {
         .bind(format!("{}{}", &name, &counter))
         .bind(format!("XI-{}", (counter % 4) + 1))
         .bind(format!(
-            "2009-{}-{}",
+            "2009-{:2}-{:2}",
             (counter % 12) + 1,
             (counter % 28) + 1
         ))
@@ -19,7 +19,7 @@ pub async fn run(pool: &sqlx::SqlitePool) -> Result<(), sqlx::Error> {
         .await?;
     }
 
-    for counter in 0..=3 {
+    for counter in 1..=4 {
         sqlx::query(
             "INSERT OR IGNORE INTO candidates (
     number,
