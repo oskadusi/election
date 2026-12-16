@@ -11,7 +11,7 @@ pub async fn run(pool: &sqlx::SqlitePool) -> Result<(), sqlx::Error> {
         .bind(format!("{}{}", &name, &counter))
         .bind(format!("XI-{}", (counter % 4) + 1))
         .bind(format!(
-            "2009-{:2}-{:2}",
+            "2009-{:02}-{:02}",
             (counter % 12) + 1,
             (counter % 28) + 1
         ))
