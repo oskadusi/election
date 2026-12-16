@@ -4,6 +4,7 @@ mod routes;
 mod seed;
 mod cache;
 mod error;
+mod auth;
 
 use std::sync::Arc;
 
@@ -15,12 +16,13 @@ use tower_http::cors::CorsLayer;
 
 use crate::routes::{candidates_check, election_settings_check, health_check};
 use crate::cache::AppCache;
-use crate::error::AppError;
 
 #[derive(Clone)]
 pub struct AppState {
     pub pool: SqlitePool,
-    pub cache: Arc<RwLock<AppCache>>
+    pub cache: Arc<RwLock<AppCache>>,
+    pub jwt_voter_secret: String,
+    pub jwt_admin_secret: String
 }
 
 #[tokio::main]
@@ -42,7 +44,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let cache_data = AppCache::load(&pool).await?;
     let cache = Arc::new(RwLock::new(cache_data));
-    let state = AppState{pool, cache};
+    let jwt_voter_secret = std::env::var("JWT_VOTER_SECRET")?;
+    let jwt_admin_secret = std::env::var("JWT_ADMIN_SECRET")?;
+    let state = AppState{pool, cache, jwt_admin_secret, jwt_voter_secret};
 
     
 

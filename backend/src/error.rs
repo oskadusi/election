@@ -40,3 +40,11 @@ impl From<sqlx::Error> for AppError {
         AppError::Internal(err.to_string())
     }
 }
+
+impl From<jsonwebtoken::errors::Error> for AppError {
+    fn from(err: jsonwebtoken::errors::Error) -> Self {
+        AppError::Internal(err.to_string())
+    }
+}
+
+
