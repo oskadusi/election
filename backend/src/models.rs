@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
 pub struct ElectionSetting {
@@ -21,4 +21,39 @@ pub struct Candidate {
     pub vision: Option<String>,
     pub mission: Option<String>,
     pub created_at: String,
+}
+
+#[derive(PartialEq, Debug, Clone, sqlx::FromRow)]
+pub struct VoterRow {
+    pub id: i64,
+    pub nis: String,
+    pub name: String,
+    pub class_name: String,
+    pub birthday: String,
+    pub has_voted: bool,
+    pub voted_at: Option<String>,
+    pub failed_attempts: i64,
+    pub locked_until: Option<String>,
+    pub created_at: String,
+}
+
+#[derive(Deserialize)]
+pub struct VoterLoginRequest {
+    pub nis: String,
+    pub birthday: String,
+}
+
+
+#[derive(Serialize)]
+pub struct VoterPublic {
+    pub name: String,
+    pub class_name: String,
+    pub has_voted: bool,
+    pub voted_at: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct VoterLoginResponse {
+    pub token: String,
+    pub voter: VoterPublic,
 }

@@ -13,7 +13,7 @@ pub struct VoterClaims {
     pub exp: usize,
 }
 
-pub fn create_voter_token(voter_id: i64, secret: &str) -> Result<String, AppError>{
+pub fn create_voter_token(voter_id: i64, secret: &String) -> Result<String, AppError>{
     let exp = (chrono::Utc::now() + chrono::Duration::minutes(15)).timestamp() as usize;
 
     let claims = VoterClaims {
@@ -37,14 +37,14 @@ pub fn create_voter_token(voter_id: i64, secret: &str) -> Result<String, AppErro
 }
 
 pub fn verify_voter_token(token: &str, secret: &str) -> Result<VoterClaims, AppError> {
-    let key = &DecodingKey::from_secret(secret.as_bytes())
-        .map_err(|_| AppError::Unauthorized("Invalid Token".to_string()))?;
+    let key = &DecodingKey::from_secret(secret.as_bytes())?;
 
     let token_data = decode::<VoterClaims>(
         token, 
         key, 
         &Validation::new(jsonwebtoken::Algorithm::HS256)
-    )?;
+    )
+    .map_err(|_| AppError::Unauthorized("Invalid Token".to_string()))?;
 
     if token_data.claims.role != "voter" {
         return Err(AppError::Unauthorized("Unauthorized".to_string()));

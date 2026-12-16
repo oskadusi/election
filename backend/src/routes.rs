@@ -1,7 +1,8 @@
-use crate::{AppState, error::AppError};
+use crate::{AppState, error::AppError, models::{VoterLoginRequest, VoterLoginResponse, VoterPublic, VoterRow}};
 use axum::{Json, extract::State};
 
 use crate::models::{Candidate, ElectionSetting};
+use crate::auth::{create_voter_token, verify_voter_token};
 
 pub async fn health_check(
     State(state): State<AppState>,
@@ -29,4 +30,67 @@ pub async fn candidates_check(
     let cache = state.cache.read().await;
 
     Ok(Json(cache.candidates.clone()))
+}
+
+pub async fn voter_login(
+    State(state): State<AppState>,
+    Json(payload): Json<VoterLoginRequest>
+) -> Result<Json<VoterLoginResponse>, AppError> {
+    let nis = payload.nis.trim();
+    let birthday = payload.birthday.trim();
+
+    if nis.is_empty() || birthday.is_empty() {
+        return Err(AppError::BadRequest("Bad Request".to_string()))
+    }
+    let voter = sqlx::query_as::<_, VoterRow>("SELECT * FROM voters WHERE nis = ?")
+        .bind(nis)
+        .fetch_optional(&state.pool)
+        .await?
+        .ok_or_else(|| AppError::Unauthorized("invalid NIS or birthday".to_string()))?;
+
+
+    if let Some(lock_str) = &voter.locked_until
+        && let Ok(locked_until) = chrono::DateTime::parse_from_rfc3339(lock_str)
+        && chrono::Utc::now() < locked_until.to_utc() {
+            return Err(AppError::TooManyRequests("Too Many Request. Please try again later".to_string()))
+        }
+
+    if voter.birthday != birthday {
+
+        let attempts = voter.failed_attempts + 1;
+
+        if attempts >= 5 {
+            let locked_until = Some((chrono::Utc::now() + chrono::Duration::minutes(15)).to_rfc3339());
+            sqlx::query("UPDATE voters SET failed_attempts = ?, locked_until = ? WHERE id = ?")
+                .bind(attempts)
+                .bind(&locked_until)
+                .bind(voter.id)
+                .execute(&state.pool)
+                .await?;
+            return Err(AppError::TooManyRequests("Too Many Request. Please try again later".to_string()))
+        }
+
+        return Err(AppError::Unauthorized("invalid NIS or birthday".to_string()))
+    }
+
+    if voter.failed_attempts > 0 || voter.locked_until.is_some() {
+        sqlx::query("UPDATE voters SET failed_attempts = 0, locked_until = NULL id = ?")
+            .bind(voter.id)
+            .execute(&state.pool)
+            .await?;
+    }
+
+    let voter_public = VoterPublic {
+        name: voter.name,
+        class_name: voter.class_name,
+        has_voted: voter.has_voted,
+        voted_at: voter.voted_at
+    };
+    
+
+    
+    let token = create_voter_token(voter.id, &state.jwt_voter_secret)?;
+    
+
+    Ok(Json(VoterLoginResponse { token, voter: voter_public }))
 }
