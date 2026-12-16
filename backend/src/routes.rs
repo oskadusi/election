@@ -1,15 +1,14 @@
-use crate::AppState;
+use crate::{AppState, error::AppError};
 use axum::{Json, extract::State, http::StatusCode};
 
 use crate::models::{Candidate, ElectionSetting};
 
 pub async fn health_check(
     State(state): State<AppState>,
-) -> Result<Json<serde_json::Value>, StatusCode> {
+) -> Result<Json<serde_json::Value>, AppError> {
     sqlx::query("SELECT 1")
         .execute(&state.pool)
-        .await
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+        .await?;
 
     Ok(Json(
         serde_json::json!({ "status": "ok", "database": "connected"}),
@@ -17,7 +16,7 @@ pub async fn health_check(
 }
 pub async fn election_settings_check(
     State(state): State<AppState>,
-) -> Result<Json<ElectionSetting>, StatusCode> {
+) -> Result<Json<ElectionSetting>, AppError> {
 
     let cache = state.cache.read().await;
 
@@ -32,7 +31,7 @@ pub async fn election_settings_check(
 }
 pub async fn candidates_check(
     State(state): State<AppState>,
-) -> Result<Json<Vec<Candidate>>, StatusCode> {
+) -> Result<Json<Vec<Candidate>>, AppError> {
 
 
 

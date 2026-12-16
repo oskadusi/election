@@ -3,6 +3,7 @@ mod models;
 mod routes;
 mod seed;
 mod cache;
+mod error;
 
 use std::sync::Arc;
 
@@ -14,6 +15,7 @@ use tower_http::cors::CorsLayer;
 
 use crate::routes::{candidates_check, election_settings_check, health_check};
 use crate::cache::AppCache;
+use crate::error::AppError;
 
 #[derive(Clone)]
 pub struct AppState {
