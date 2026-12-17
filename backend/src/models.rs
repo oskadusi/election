@@ -44,7 +44,7 @@ pub struct VoterLoginRequest {
 }
 
 
-#[derive(Serialize)]
+#[derive(Serialize, sqlx::FromRow)]
 pub struct VoterPublic {
     pub name: String,
     pub class_name: String,

@@ -16,10 +16,7 @@ use tower_http::cors::CorsLayer;
 
 
 use crate::routes::{
-    candidates_check, 
-    election_settings_check, 
-    health_check, 
-    voter_login,
+    candidates_check, election_settings_check, health_check, voter_login, voter_me,
     
 };
 use crate::cache::AppCache;
@@ -68,6 +65,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/candidates", get(candidates_check))
         .route("/api/settings", get(election_settings_check))
         .route("/api/auth/login", post(voter_login))
+        .route("/api/voter/me", get(voter_me))
         .with_state(state)
         .layer(cors);
 

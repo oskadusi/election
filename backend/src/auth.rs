@@ -1,8 +1,12 @@
 use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use serde::{Deserialize, Serialize};
+use axum::{
+    extract::FromRequestParts,
+    http::{header, request::Parts},
+};
 
 
-use crate::error::AppError;
+use crate::{AppState, error::AppError};
 
 
 
@@ -11,6 +15,10 @@ pub struct VoterClaims {
     pub sub: i64,
     pub role: String,
     pub exp: usize,
+}
+
+pub struct VoterAuth {
+    pub voter_id: i64,
 }
 
 pub fn create_voter_token(voter_id: i64, secret: &String) -> Result<String, AppError>{
@@ -52,3 +60,29 @@ pub fn verify_voter_token(token: &str, secret: &str) -> Result<VoterClaims, AppE
 
     Ok(token_data.claims)
 }
+
+impl FromRequestParts<AppState> for VoterAuth {
+
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection>
+    {
+        let auth_headers = parts
+            .headers
+            .get(header::AUTHORIZATION)
+            .ok_or_else(|| AppError::Unauthorized("yeah".to_string()))?
+            .to_str()
+            .map_err(|_| AppError::Unauthorized("some txt".to_string()))?;
+
+        let token = auth_headers
+            .strip_prefix("Bearer ")
+            .ok_or_else(|| AppError::Unauthorized("akejla".to_string()))?;
+
+        let claims = verify_voter_token(token, &state.jwt_voter_secret)?;
+
+        Ok(VoterAuth { voter_id: claims.sub })
+    }
+}   

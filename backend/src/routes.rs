@@ -1,8 +1,8 @@
-use crate::{AppState, error::AppError, models::{VoterLoginRequest, VoterLoginResponse, VoterPublic, VoterRow}};
+use crate::{AppState, auth::VoterAuth, error::AppError, models::{VoterLoginRequest, VoterLoginResponse, VoterPublic, VoterRow}};
 use axum::{Json, extract::State};
 
 use crate::models::{Candidate, ElectionSetting};
-use crate::auth::{create_voter_token, verify_voter_token};
+use crate::auth::{create_voter_token};
 
 pub async fn health_check(
     State(state): State<AppState>,
@@ -98,4 +98,18 @@ pub async fn voter_login(
     
 
     Ok(Json(VoterLoginResponse { token, voter: voter_public }))
+}
+
+pub async fn voter_me(
+    State(state): State<AppState>,
+    voter: VoterAuth
+) -> Result<Json<VoterPublic>, AppError> {
+    let voter_public = sqlx::query_as::<_, VoterPublic>("SELECT name, class_name, has_voted, voted_at FROM voters WHERE id = ?")
+            .bind(voter.voter_id)
+            .fetch_optional(&state.pool)
+            .await?
+            .ok_or_else(|| AppError::Unauthorized("hmpm".to_string()))?;
+
+
+    Ok(Json(voter_public))
 }
