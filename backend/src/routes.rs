@@ -59,10 +59,15 @@ pub async fn voter_login(
 
         let attempts = voter.failed_attempts + 1;
 
+        sqlx::query("UPDATE voters SET failed_attempts = ? WHERE id = ?")
+                .bind(attempts)
+                .bind(voter.id)
+                .execute(&state.pool)
+                .await?;
+
         if attempts >= 5 {
             let locked_until = Some((chrono::Utc::now() + chrono::Duration::minutes(15)).to_rfc3339());
-            sqlx::query("UPDATE voters SET failed_attempts = ?, locked_until = ? WHERE id = ?")
-                .bind(attempts)
+            sqlx::query("UPDATE voters SET locked_until = ? WHERE id = ?")
                 .bind(&locked_until)
                 .bind(voter.id)
                 .execute(&state.pool)
@@ -74,7 +79,7 @@ pub async fn voter_login(
     }
 
     if voter.failed_attempts > 0 || voter.locked_until.is_some() {
-        sqlx::query("UPDATE voters SET failed_attempts = 0, locked_until = NULL id = ?")
+        sqlx::query("UPDATE voters SET failed_attempts = 0, locked_until = NULL WHERE id = ?")
             .bind(voter.id)
             .execute(&state.pool)
             .await?;
