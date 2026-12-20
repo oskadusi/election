@@ -16,12 +16,7 @@ use tower_http::cors::CorsLayer;
 
 
 use crate::routes::{
-    candidates_check, 
-    election_settings_check, 
-    health_check, 
-    voter_login, 
-    voter_me,
-    submit_vote,
+    admin_login, admin_me, candidates_check, election_settings_check, health_check, submit_vote, voter_login, voter_me,
 };
 use crate::cache::AppCache;
 
@@ -45,8 +40,28 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     println!("database ready");
 
-    if std::env::args().any(|arg| arg == "--seed") {
+    let args: Vec<String> = std::env::args().collect();
+
+    if args.get(1).map(String::as_str) == Some("--seed") {
         seed::run(&pool).await?;
+        return Ok(());
+    }
+
+    
+
+    if args.get(1).map(String::as_str) == Some("--create-admin") {
+        let pw = args.get(2).expect("--create-admin <username> <password>");
+        let username = args.get(3).expect("--create-admin <username> <password>");
+
+        let hash_pw = auth::hash_password(pw)
+            .expect("Failed to hash password");
+
+        sqlx::query("INSERT OR IGNORE INTO admins (username, password_hash) VALUES (?,?)")
+        .bind(username)
+        .bind(hash_pw)
+        .execute(&pool)
+        .await?;
+
         return Ok(());
     }
 
@@ -71,6 +86,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/auth/login", post(voter_login))
         .route("/api/voter/me", get(voter_me))
         .route("/api/vote", post(submit_vote))
+        .route("/api/admin/login", post(admin_login))
+        .route("/api/admin/me", post(admin_me))
         .with_state(state)
         .layer(cors);
 

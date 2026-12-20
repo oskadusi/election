@@ -22,9 +22,7 @@ use crate::models::{
     VoterRow
 };
 use crate::auth::{
-    create_voter_token, 
-    VoterAuth, 
-    create_admin_token
+    self, AdminAuth, VoterAuth, create_admin_token, create_voter_token
 };
 
 
@@ -143,51 +141,46 @@ pub async fn admin_login(
         .ok_or_else(|| AppError::Unauthorized("invalid username".to_string()))?;
 
 
-    // if let Some(lock_str) = &voter.locked_until
-    //     && let Ok(locked_until) = chrono::DateTime::parse_from_rfc3339(lock_str)
-    //     && chrono::Utc::now() < locked_until.to_utc() {
-    //         return Err(AppError::TooManyRequests("Too Many Request. Please try again later".to_string()))
-    // }
+    if let Some(lock_str) = &admin.locked_until
+        && let Ok(locked_until) = chrono::DateTime::parse_from_rfc3339(lock_str)
+        && chrono::Utc::now() < locked_until.to_utc() {
+            return Err(AppError::TooManyRequests("Too Many Request. Please try again later".to_string()))
+    }
 
-    // if voter.birthday != birthday {
+    if !auth::verify_password(&payload.password, &admin.password_hash){
+        let attempts = admin.failed_attempts + 1;
 
-    //     let attempts = voter.failed_attempts + 1;
+        sqlx::query("UPDATE admins SET failed_attempts = ? WHERE id = ?")
+                .bind(attempts)
+                .bind(admin.id)
+                .execute(&state.pool)
+                .await?;
 
-    //     sqlx::query("UPDATE voters SET failed_attempts = ? WHERE id = ?")
-    //             .bind(attempts)
-    //             .bind(voter.id)
-    //             .execute(&state.pool)
-    //             .await?;
+        if attempts >= 5 {
+            let locked_until = Some((chrono::Utc::now() + chrono::Duration::minutes(15)).to_rfc3339());
+            sqlx::query("UPDATE voters SET locked_until = ? WHERE id = ?")
+                .bind(&locked_until)
+                .bind(admin.id)
+                .execute(&state.pool)
+                .await?;
+            return Err(AppError::TooManyRequests("Too Many Request. Please try again later".to_string()))
+        }
 
-    //     if attempts >= 5 {
-    //         let locked_until = Some((chrono::Utc::now() + chrono::Duration::minutes(15)).to_rfc3339());
-    //         sqlx::query("UPDATE voters SET locked_until = ? WHERE id = ?")
-    //             .bind(&locked_until)
-    //             .bind(voter.id)
-    //             .execute(&state.pool)
-    //             .await?;
-    //         return Err(AppError::TooManyRequests("Too Many Request. Please try again later".to_string()))
-    //     }
+        return Err(AppError::Unauthorized("Invalid credential".to_string()));
+    }
 
-    //     return Err(AppError::Unauthorized("invalid NIS or birthday".to_string()))
-    // }
-
-    // if voter.failed_attempts > 0 || voter.locked_until.is_some() {
-    //     sqlx::query("UPDATE voters SET failed_attempts = 0, locked_until = NULL WHERE id = ?")
-    //         .bind(voter.id)
-    //         .execute(&state.pool)
-    //         .await?;
-    // }
-
+    if admin.failed_attempts > 0 || admin.locked_until.is_some() {
+        sqlx::query("UPDATE admins SET failed_attempts = 0, locked_until = NULL WHERE id = ?")
+            .bind(admin.id)
+            .execute(&state.pool)
+            .await?;
+    }
     let admin_public = AdminPublic {
         username: admin.username,
     };
-    
 
-    
     let token = create_admin_token(admin.id, &state.jwt_admin_secret)?;
     
-
     Ok(Json(AdminLoginResponse { token, admin: admin_public }))
 }
 
@@ -200,10 +193,25 @@ pub async fn voter_me(
             .bind(voter.voter_id)
             .fetch_optional(&state.pool)
             .await?
-            .ok_or_else(|| AppError::Unauthorized("hmpm".to_string()))?;
+            .ok_or_else(|| AppError::Unauthorized("Invalid credential".to_string()))?;
 
 
     Ok(Json(voter_public))
+}
+
+pub async fn admin_me(
+    State(state): State<AppState>,
+    admin: AdminAuth
+) -> Result<Json<AdminPublic>, AppError>{
+
+    let admin_public = sqlx::query_as::<_, AdminPublic>("SELECT username FROM admins WHERE id = ?")
+            .bind(admin.admin_id)
+            .fetch_optional(&state.pool)
+            .await?
+            .ok_or_else(|| AppError::Unauthorized("Invalid credential".to_string()))?;
+
+
+    Ok(Json(admin_public))
 }
 
 pub async fn submit_vote(

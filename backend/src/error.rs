@@ -6,6 +6,7 @@ use axum::{
 
 
 
+#[derive(Debug)]
 pub enum AppError {
     BadRequest(String),
     Unauthorized(String),
@@ -52,5 +53,11 @@ impl From<chrono::ParseError> for AppError {
         AppError::Internal(err.to_string())
     }
 }
+
+// impl From<Box<dyn StdErorr>> for AppError {
+//     fn from(err: chrono::ParseError) -> Self {
+//         AppError::Internal(err.to_string())
+//     }
+// }
 
 

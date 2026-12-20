@@ -42,6 +42,8 @@ pub struct AdminRow {
     pub id: i64,
     pub username: String,
     pub password_hash: String,
+    pub failed_attempts: i64,
+    pub locked_until: Option<String>,
     pub created_at: String,
 }
 
