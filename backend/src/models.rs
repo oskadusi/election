@@ -23,6 +23,7 @@ pub struct Candidate {
     pub created_at: String,
 }
 
+// =========== row struct ==========
 #[derive(PartialEq, Debug, Clone, sqlx::FromRow)]
 pub struct VoterRow {
     pub id: i64,
@@ -36,14 +37,27 @@ pub struct VoterRow {
     pub locked_until: Option<String>,
     pub created_at: String,
 }
+#[derive(PartialEq, Debug, Clone, sqlx::FromRow)]
+pub struct AdminRow {
+    pub id: i64,
+    pub username: String,
+    pub password_hash: String,
+    pub created_at: String,
+}
 
+// ===================== login struct ==================
 #[derive(Deserialize)]
 pub struct VoterLoginRequest {
     pub nis: String,
     pub birthday: String,
 }
+#[derive(Deserialize)]
+pub struct AdminLoginRequest {
+    pub username: String,
+    pub password: String,
+}
 
-
+// =================== public struct =====================
 #[derive(Serialize, sqlx::FromRow)]
 pub struct VoterPublic {
     pub name: String,
@@ -51,12 +65,23 @@ pub struct VoterPublic {
     pub has_voted: bool,
     pub voted_at: Option<String>,
 }
+#[derive(Serialize, sqlx::FromRow)]
+pub struct AdminPublic {
+    pub username: String,
+}
 
+// ==================== login response =============
 #[derive(Serialize)]
 pub struct VoterLoginResponse {
     pub token: String,
     pub voter: VoterPublic,
 }
+#[derive(Serialize)]
+pub struct AdminLoginResponse {
+    pub token: String,
+    pub admin: AdminPublic,
+}
+
 
 #[derive(Deserialize)]
 pub struct VoterRequest {
