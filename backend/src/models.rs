@@ -57,3 +57,14 @@ pub struct VoterLoginResponse {
     pub token: String,
     pub voter: VoterPublic,
 }
+
+#[derive(Deserialize)]
+pub struct VoterRequest {
+    pub candidate_id: i64,
+}
+
+#[derive(Serialize)]
+pub struct VoterResponse {
+    pub status: String,
+    pub voted_at: String,
+}

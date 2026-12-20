@@ -47,4 +47,10 @@ impl From<jsonwebtoken::errors::Error> for AppError {
     }
 }
 
+impl From<chrono::ParseError> for AppError {
+    fn from(err: chrono::ParseError) -> Self {
+        AppError::Internal(err.to_string())
+    }
+}
+
 

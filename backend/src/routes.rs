@@ -1,8 +1,13 @@
-use crate::{AppState, auth::VoterAuth, error::AppError, models::{VoterLoginRequest, VoterLoginResponse, VoterPublic, VoterRow}};
+
+use crate::{AppState, auth::VoterAuth, error::AppError, models::{VoterLoginRequest, VoterLoginResponse, VoterPublic, VoterRequest, VoterResponse, VoterRow}};
 use axum::{Json, extract::State};
+use chrono::Utc;
 
 use crate::models::{Candidate, ElectionSetting};
 use crate::auth::{create_voter_token};
+
+
+
 
 pub async fn health_check(
     State(state): State<AppState>,
@@ -112,4 +117,57 @@ pub async fn voter_me(
 
 
     Ok(Json(voter_public))
+}
+
+pub async fn submit_vote(
+    State(state): State<AppState>,
+    voter: VoterAuth
+    , Json(payload): Json<VoterRequest>
+) -> Result<Json<VoterResponse>, AppError> {
+
+    let cache = state.cache.read().await;
+
+    if cache.settings.status != "open" {
+        return Err(AppError::Forbidden("Election is not open yet".into()))
+    } 
+    if let Some(ref start_at) = cache.settings.start_at {
+        if Utc::now() < chrono::DateTime::parse_from_rfc3339(&start_at)? {
+            return Err(AppError::Forbidden("Election is not started yet".into()))
+        }
+    }
+    if let Some(ref end_at) = cache.settings.end_at {
+        if Utc::now() > chrono::DateTime::parse_from_rfc3339(&end_at)? {
+            return Err(AppError::Forbidden("Election is ended".into()))
+        }
+    }   
+
+    let voted_at = Utc::now().to_rfc3339();
+    
+    if !cache.candidates.iter().any(|c|c.id == payload.candidate_id) {
+        return Err(AppError::BadRequest("Candidate Not found".into()));
+    } drop(cache);
+
+    let mut tx = state.pool.begin_with("BEGIN IMMEDIATE").await?;
+
+    let result = sqlx::query("UPDATE voters SET has_voted = 1, voted_at = ? WHERE id = ? AND has_voted = 0")
+            .bind(&voted_at)
+            .bind(voter.voter_id)
+            .execute(&mut *tx)
+            .await?;
+    
+    if result.rows_affected() == 0 {
+        return Err(AppError::Conflict("Cannot insert value to database".into()));
+    }
+
+    let now = Utc::now().format("%Y-%m-%d").to_string();
+
+    sqlx::query("INSERT INTO votes (candidates_id, created_at) VALUES (?, ?)")
+            .bind(payload.candidate_id)
+            .bind(&now)
+            .execute(&mut *tx)
+            .await?;
+
+    tx.commit().await?;
+
+    Ok(Json(VoterResponse { status: "voted".into(), voted_at}))
 }
