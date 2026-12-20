@@ -50,8 +50,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     
 
     if args.get(1).map(String::as_str) == Some("--create-admin") {
-        let pw = args.get(2).expect("--create-admin <username> <password>");
-        let username = args.get(3).expect("--create-admin <username> <password>");
+        let username = args.get(2).expect("--create-admin <username> <password>");
+        let pw = args.get(3).expect("--create-admin <username> <password>");
+        
 
         let hash_pw = auth::hash_password(pw)
             .expect("Failed to hash password");
@@ -87,7 +88,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/voter/me", get(voter_me))
         .route("/api/vote", post(submit_vote))
         .route("/api/admin/login", post(admin_login))
-        .route("/api/admin/me", post(admin_me))
+        .route("/api/admin/me", get(admin_me))
         .with_state(state)
         .layer(cors);
 

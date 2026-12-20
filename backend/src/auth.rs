@@ -122,8 +122,7 @@ pub fn verify_password(pw: &str, pw_hash: &str) -> bool {
     let Ok(parsed) = PasswordHash::new(pw_hash) else {
         return false
     };
-    let _ = Argon2::default().verify_password(pw.as_bytes(), &parsed).is_ok();
-    true
+    Argon2::default().verify_password(pw.as_bytes(), &parsed).is_ok()
 }
 
 

@@ -158,7 +158,7 @@ pub async fn admin_login(
 
         if attempts >= 5 {
             let locked_until = Some((chrono::Utc::now() + chrono::Duration::minutes(15)).to_rfc3339());
-            sqlx::query("UPDATE voters SET locked_until = ? WHERE id = ?")
+            sqlx::query("UPDATE admins SET locked_until = ? WHERE id = ?")
                 .bind(&locked_until)
                 .bind(admin.id)
                 .execute(&state.pool)
