@@ -161,7 +161,7 @@ pub async fn submit_vote(
 
     let now = Utc::now().format("%Y-%m-%d").to_string();
 
-    sqlx::query("INSERT INTO votes (candidates_id, created_at) VALUES (?, ?)")
+    sqlx::query("INSERT INTO votes (candidate_id, created_at) VALUES (?, ?)")
             .bind(payload.candidate_id)
             .bind(&now)
             .execute(&mut *tx)
