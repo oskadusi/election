@@ -9,14 +9,14 @@ mod auth;
 use std::sync::Arc;
 
 use tokio::sync::RwLock;
-use axum::{Router, routing::{get, post}};
+use axum::{Router, routing::{get, post, put}};
 use axum::http::{HeaderValue, Method, header};
 use sqlx::SqlitePool;
 use tower_http::cors::CorsLayer;
 
 
 use crate::routes::{
-    admin_login, admin_me, candidates_check, election_settings_check, health_check, submit_vote, voter_login, voter_me,
+    admin_login, admin_me, candidates_check, election_settings_check, get_results, health_check, submit_vote, update_election, voter_login, voter_me,
 };
 use crate::cache::AppCache;
 
@@ -89,6 +89,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/api/vote", post(submit_vote))
         .route("/api/admin/login", post(admin_login))
         .route("/api/admin/me", get(admin_me))
+        .route("/api/admin/election", put(update_election))
+        .route("/api/results", get(get_results))
         .with_state(state)
         .layer(cors);
 

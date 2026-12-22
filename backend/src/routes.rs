@@ -1,25 +1,16 @@
 use axum::{Json, extract::State};
 use chrono::Utc;
+use sqlx::{Pool, Sqlite};
 
 
 
+use crate::cache::AppCache;
 use crate::{
     AppState,  
     error::AppError, 
 };
 use crate::models::{
-    Candidate, 
-    ElectionSetting,
-    AdminLoginRequest, 
-    AdminLoginResponse, 
-    AdminPublic, 
-    AdminRow, 
-    VoterLoginRequest, 
-    VoterLoginResponse, 
-    VoterPublic, 
-    VoterRequest, 
-    VoterResponse, 
-    VoterRow
+    AdminLoginRequest, AdminLoginResponse, AdminPublic, AdminRow, Candidate, CandidateResult, ElectionSetting, ResultResponse, UpdateElectionSettingsRequest, VoterLoginRequest, VoterLoginResponse, VoterPublic, VoterRequest, VoterResponse, VoterRow
 };
 use crate::auth::{
     self, AdminAuth, VoterAuth, create_admin_token, create_voter_token
@@ -27,7 +18,7 @@ use crate::auth::{
 
 
 
-
+// =================== check ========================
 pub async fn health_check(
     State(state): State<AppState>,
 ) -> Result<Json<serde_json::Value>, AppError> {
@@ -56,6 +47,8 @@ pub async fn candidates_check(
     Ok(Json(cache.candidates.clone()))
 }
 
+
+// ==================== login =====================
 pub async fn voter_login(
     State(state): State<AppState>,
     Json(payload): Json<VoterLoginRequest>
@@ -115,12 +108,9 @@ pub async fn voter_login(
         has_voted: voter.has_voted,
         voted_at: voter.voted_at
     };
-    
-
-    
+     
     let token = create_voter_token(voter.id, &state.jwt_voter_secret)?;
     
-
     Ok(Json(VoterLoginResponse { token, voter: voter_public }))
 }
 
@@ -185,6 +175,7 @@ pub async fn admin_login(
 }
 
 
+// ================== me ====================
 pub async fn voter_me(
     State(state): State<AppState>,
     voter: VoterAuth
@@ -194,7 +185,6 @@ pub async fn voter_me(
             .fetch_optional(&state.pool)
             .await?
             .ok_or_else(|| AppError::Unauthorized("Invalid credential".to_string()))?;
-
 
     Ok(Json(voter_public))
 }
@@ -210,10 +200,10 @@ pub async fn admin_me(
             .await?
             .ok_or_else(|| AppError::Unauthorized("Invalid credential".to_string()))?;
 
-
     Ok(Json(admin_public))
 }
 
+// ============== vote ================
 pub async fn submit_vote(
     State(state): State<AppState>,
     voter: VoterAuth
@@ -265,4 +255,106 @@ pub async fn submit_vote(
     tx.commit().await?;
 
     Ok(Json(VoterResponse { status: "voted".into(), voted_at}))
+}
+
+// ============= admin utils =================
+pub async fn update_election(
+    State(state): State<AppState>,
+    admin: AdminAuth,
+    Json(payload): Json<UpdateElectionSettingsRequest>
+) -> Result<Json<ElectionSetting>, AppError> {
+    match payload.status.as_str() {
+        "draft" | "open" | "paused" | "closed" => {}
+        _ => return Err(AppError::BadRequest("Invalid election status".to_string()))
+    }
+
+    if let Some(ref s) = payload.start_at {
+        chrono::DateTime::parse_from_rfc3339(s)
+            .map_err(|_| AppError::BadRequest("Datetime must be RFC3339 formated".to_string()))?;
+    }
+
+    if let Some(ref s) = payload.end_at {
+        chrono::DateTime::parse_from_rfc3339(s)
+            .map_err(|_| AppError::BadRequest("Datetime must be RFC3339 formated".to_string()))?;
+    }
+
+    sqlx::query("UPDATE election_settings SET status = ?, start_at = ?, end_at = ?, publish_results = ?, updated_at = ? WHERE id = 1")
+            .bind(&payload.status)
+            .bind(payload.start_at)
+            .bind(payload.end_at)
+            .bind(&payload.publish_results)
+            .bind(chrono::Utc::now())
+            .execute(&state.pool)
+            .await?;
+
+    log_audit(
+        &state.pool, 
+        admin.admin_id, 
+        "UPDATE ELECTION SETTINGS".into(), 
+        Some(format!(
+            "status = {},  
+            publish = {},"
+            ,payload.status
+            // ,payload.start_at
+            // ,payload.end_at
+            ,payload.publish_results
+        ))).await?;
+
+    let fresh = AppCache::load(&state.pool).await?;
+    let updated = fresh.settings.clone();
+    *state.cache.write().await = fresh;
+
+    Ok(Json(updated))
+}   
+
+pub async fn log_audit(
+    pool: &Pool<Sqlite>,
+    admin_id: i64,
+    action: String,
+    detail: Option<String>,
+) -> Result<(), AppError>{
+    sqlx::query("INSERT INTO audit_logs (
+    admin_id,
+    action,
+    detail,
+    created_at) VALUES (?, ?, ?, ?)")
+            .bind(admin_id)
+            .bind(action)
+            .bind(detail)
+            .bind(chrono::Utc::now())
+            .execute(pool)
+            .await?;
+    Ok(())
+}
+
+pub async fn get_results(
+    State(state): State<AppState>
+) -> Result<Json<ResultResponse>, AppError>{
+  let cache = state.cache.read().await;
+
+  if !cache.settings.publish_results {
+    return Err(AppError::Forbidden("Results not published yet".into()))
+  }
+
+  drop(cache);
+
+  let results = sqlx::query_as::<_, CandidateResult>("
+  SELECT c.id AS candidate_id, c.number, c.leader, c.co_leader, COUNT(v.id) AS vote_count 
+  FROM candidates c
+  LEFT JOIN votes v ON v.candidate_id = c.id
+  GROUP BY c.id 
+  ORDER BY c.number ASC
+  ")
+  .fetch_all(&state.pool)
+  .await?;
+  
+  let total_votes: i64 = results.iter().map(|r|r.votes_count).sum();
+
+
+  
+//   let results = Vec::new(); 
+
+//   let result_response: ResultResponse = ResultResponse { total_votes: (), results: () }
+
+  Ok(Json(ResultResponse { total_votes, results }))
 }

@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
+use sqlx::prelude::FromRow;
 
+// =============== election settings ==============
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
 pub struct ElectionSetting {
     pub id: i64,
@@ -9,7 +11,15 @@ pub struct ElectionSetting {
     pub updated_at: String,
     pub publish_results: bool,
 }
+#[derive(Deserialize)]
+pub struct UpdateElectionSettingsRequest {
+    pub status: String,
+    pub start_at: Option<String>,
+    pub end_at: Option<String>,
+    pub publish_results: bool,
+}
 
+// candidate struct
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
 pub struct Candidate {
     pub id: i64,
@@ -72,7 +82,7 @@ pub struct AdminPublic {
     pub username: String,
 }
 
-// ==================== login response =============
+// ================= login response ================
 #[derive(Serialize)]
 pub struct VoterLoginResponse {
     pub token: String,
@@ -84,14 +94,38 @@ pub struct AdminLoginResponse {
     pub admin: AdminPublic,
 }
 
-
+// =================== vote post ================
 #[derive(Deserialize)]
 pub struct VoterRequest {
     pub candidate_id: i64,
 }
-
 #[derive(Serialize)]
 pub struct VoterResponse {
     pub status: String,
     pub voted_at: String,
 }
+
+// =================== results ===================
+#[derive(Serialize, FromRow)]
+pub struct CandidateResult {
+    pub candidate_id: i64,
+    pub number: i64,
+    pub leader: String,
+    pub co_leader: String,
+    pub votes_count: i64,
+}
+
+#[derive(Serialize)]
+pub struct ResultResponse {
+    pub total_votes: i64,
+    pub results: Vec<CandidateResult>
+}
+
+// =========== log admin audit ===============
+// pub struct AuditLog {
+//     id: i64,
+//     admin_id: i64,
+//     action: String,
+//     detail: Option<String>,
+//     created_at: String,
+// }
