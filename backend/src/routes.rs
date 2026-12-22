@@ -283,7 +283,7 @@ pub async fn update_election(
             .bind(payload.start_at)
             .bind(payload.end_at)
             .bind(&payload.publish_results)
-            .bind(chrono::Utc::now())
+            .bind(chrono::Utc::now().to_rfc3339())
             .execute(&state.pool)
             .await?;
 
@@ -321,7 +321,7 @@ pub async fn log_audit(
             .bind(admin_id)
             .bind(action)
             .bind(detail)
-            .bind(chrono::Utc::now())
+            .bind(chrono::Utc::now().to_rfc3339())
             .execute(pool)
             .await?;
     Ok(())
