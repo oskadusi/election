@@ -1,90 +1,90 @@
 // ========================== public
 export interface HealthResponse {
-    status: String;
+  status: string;
+  database: string;
 }
-export type ElectionStatus = 'draft' | 'open' | 'paused' | 'closed';
+export type ElectionStatus = "draft" | "open" | "paused" | "closed";
 
 export interface ElectionSettings {
-    id: number;
-    status: ElectionStatus;
-    start_at: String | null;
-    end_at: String | null;
-    updated_at: String;
-    publish_results: boolean;
+  id: number;
+  status: ElectionStatus;
+  start_at: string | null;
+  end_at: string | null;
+  updated_at: string;
+  publish_results: boolean;
 }
 
 export interface Candidate {
-    id: number;
-    number: number;
-    leader: String;
-    co_leader: String;
-    photo_url: String | null;
-    tagline: String | null;
-    vision: String | null;
-    mission: String | null;
-    created_at: String;
+  id: number;
+  number: number;
+  leader: string;
+  co_leader: string;
+  photo_url: string | null;
+  tagline: string | null;
+  vision: string | null;
+  mission: string | null;
+  created_at: string;
 }
 export interface CandidateResult {
-    candidate_id: number;
-    number: number;
-    leader: String;
-    co_leader: String;
-    votes_count: number;
+  candidate_id: number;
+  number: number;
+  leader: string;
+  co_leader: string;
+  votes_count: number;
 }
 export interface ResultResponse {
-    total_votes: number;
-    results: Array<CandidateResult>
+  total_votes: number;
+  results: Array<CandidateResult>;
 }
-
 
 // ===================  VOTER
 export interface VoterPublic {
-    name: String;
-    class_name: String;
-    has_voted: boolean;
-    voted_at: String | null;
+  name: string;
+  class_name: string;
+  has_voted: boolean;
+  voted_at: string | null;
 }
 
 export interface VoterLoginRequest {
-    nis: String;
-    birthday: String;
+  nis: string;
+  birthday: string;
 }
 
 export interface VoterLoginResponse {
-    token: String;
-    voter: VoterPublic;
+  token: string;
+  voter: VoterPublic;
 }
 
 export interface VoterRequest {
-     candidate_id: number;
+  candidate_id: number;
 }
 
 export interface VoterResponse {
-    status: String;
-    voted_at: String;
+  status: string;
+  voted_at: string;
 }
 
 // ================== ADMIN
 
 export interface AdminPublic {
-    username: String;
+  username: string;
 }
 export interface AdminLoginRequest {
-    username: String;
-    password: String;
+  username: string;
+  password: string;
 }
 export interface AdminLoginResponse {
-    token: String;
-    admin: AdminPublic;
+  token: string;
+  admin: AdminPublic;
 }
 export interface UpdateElectionSettingsRequest {
-    status: String;
-    start_at: String | null;
-    end_at: String | null;
-    publish_results: boolean;
+  status: string;
+  start_at: string | null;
+  end_at: string | null;
+  publish_results: boolean;
 }
 
 // ========= err
 export interface ApiErrorBody {
-    error: String;
+  error: string;
 }
