@@ -10,7 +10,7 @@ use crate::{
     error::AppError, 
 };
 use crate::models::{
-    AdminLoginRequest, AdminLoginResponse, AdminPublic, AdminRow, Candidate, CandidateResult, ElectionSetting, ResultResponse, UpdateElectionSettingsRequest, VoterLoginRequest, VoterLoginResponse, VoterPublic, VoterRequest, VoterResponse, VoterRow
+    AdminLoginRequest, AdminLoginResponse, AdminPublic, AdminRow, Candidate, CandidateResult, ElectionSetatus, ElectionSetting, ResultResponse, UpdateElectionSettingsRequest, VoterLoginRequest, VoterLoginResponse, VoterPublic, VoterRequest, VoterResponse, VoterRow
 };
 use crate::auth::{
     self, AdminAuth, VoterAuth, create_admin_token, create_voter_token
@@ -212,7 +212,7 @@ pub async fn submit_vote(
 
     let cache = state.cache.read().await;
 
-    if cache.settings.status != "open" {
+    if cache.settings.status != ElectionSetatus::Open {
         return Err(AppError::Forbidden("Election is not open yet".into()))
     } 
     if let Some(ref start_at) = cache.settings.start_at {

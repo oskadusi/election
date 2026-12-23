@@ -2,10 +2,19 @@ use serde::{Deserialize, Serialize};
 use sqlx::prelude::FromRow;
 
 // =============== election settings ==============
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, sqlx::Type)]
+#[sqlx(rename_all = "lowercase")]
+#[serde(rename_all = "lowercase")]
+pub enum ElectionSetatus {
+    Draft,
+    Open,
+    Paused,
+    Closed,
+}
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
 pub struct ElectionSetting {
     pub id: i64,
-    pub status: String,
+    pub status: ElectionSetatus,
     pub start_at: Option<String>,
     pub end_at: Option<String>,
     pub updated_at: String,
