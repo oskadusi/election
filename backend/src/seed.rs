@@ -1,3 +1,5 @@
+use crate::auth;
+
 pub async fn run(pool: &sqlx::SqlitePool) -> Result<(), sqlx::Error> {
     let mut tx = pool.begin().await?;
 
@@ -18,6 +20,8 @@ pub async fn run(pool: &sqlx::SqlitePool) -> Result<(), sqlx::Error> {
         .execute(&mut *tx)
         .await?;
     }
+
+    
 
     sqlx::query(
             "INSERT OR IGNORE INTO voters (nis, name, class_name, birthday) VALUES (?, ?, ?, ?)",
@@ -51,6 +55,15 @@ pub async fn run(pool: &sqlx::SqlitePool) -> Result<(), sqlx::Error> {
         .execute(&mut *tx)
         .await?;
     }
+
+    let hash_pw = auth::hash_password("admin999")
+        .expect("Failed to hash password");
+
+    sqlx::query("INSERT OR IGNORE INTO admins (username, password_hash) VALUES (?,?)")
+        .bind("whyfren")
+        .bind(hash_pw)
+        .execute(&mut *tx)
+        .await?;
 
     tx.commit().await?;
 
