@@ -84,13 +84,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/health", get(health_check))
         .route("/api/candidates", get(candidates_check))
         .route("/api/settings", get(election_settings_check))
+        .route("/api/results", get(get_results))
+
         .route("/api/auth/login", post(voter_login))
         .route("/api/voter/me", get(voter_me))
         .route("/api/vote", post(submit_vote))
+        
         .route("/api/admin/login", post(admin_login))
         .route("/api/admin/me", get(admin_me))
         .route("/api/admin/election", put(update_election))
-        .route("/api/results", get(get_results))
+        
         .with_state(state)
         .layer(cors);
 
