@@ -4,7 +4,6 @@ export interface HealthResponse {
   database: string;
 }
 export type ElectionStatus = "draft" | "open" | "paused" | "closed";
-
 export interface ElectionSettings {
   id: number;
   status: ElectionStatus;
@@ -13,7 +12,6 @@ export interface ElectionSettings {
   updated_at: string;
   publish_results: boolean;
 }
-
 export interface Candidate {
   id: number;
   number: number;
@@ -44,28 +42,24 @@ export interface VoterPublic {
   has_voted: boolean;
   voted_at: string | null;
 }
-
 export interface VoterLoginRequest {
   nis: string;
   birthday: string;
 }
-
 export interface VoterLoginResponse {
   token: string;
   voter: VoterPublic;
 }
-
 export interface VoterRequest {
   candidate_id: number;
 }
-
 export interface VoterResponse {
   status: string;
   voted_at: string;
 }
 
-// ================== ADMIN
 
+// ================= ADMIN
 export interface AdminPublic {
   username: string;
 }
@@ -78,11 +72,12 @@ export interface AdminLoginResponse {
   admin: AdminPublic;
 }
 export interface UpdateElectionSettingsRequest {
-  status: string;
+  status: ElectionSettings;
   start_at: string | null;
   end_at: string | null;
   publish_results: boolean;
 }
+
 
 // ========= err
 export interface ApiErrorBody {
