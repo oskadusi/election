@@ -19,6 +19,16 @@ pub async fn run(pool: &sqlx::SqlitePool) -> Result<(), sqlx::Error> {
         .await?;
     }
 
+    sqlx::query(
+            "INSERT OR IGNORE INTO voters (nis, name, class_name, birthday) VALUES (?, ?, ?, ?)",
+        )
+        .bind(format!("99999"))
+        .bind(format!("whyfren"))
+        .bind(format!("XI-Admin"))
+        .bind(format!("2000-01-01"))
+        .execute(&mut *tx)
+        .await?;
+
     for counter in 1..=4 {
         sqlx::query(
             "INSERT OR IGNORE INTO candidates (
