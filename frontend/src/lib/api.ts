@@ -18,7 +18,8 @@ import type {
     
 } from "./types";
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/';
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/')
+    .replace(/\/$/, '');
 
 export class ApiError extends Error {
     status: number;
@@ -65,36 +66,36 @@ async function apiFetch<T>(path: string, options: RequestOption = {}): Promise<T
 
 // ====================== GET PUBLIC
 export const getSettings = () =>
-    apiFetch<ElectionSettings>('api/settings');
+    apiFetch<ElectionSettings>('/api/settings');
 
 export const getHealth = () =>
-    apiFetch<HealthResponse>('health');
+    apiFetch<HealthResponse>('/health');
 
 export const getCandidates = () =>
-    apiFetch<Array<Candidate>>('api/candidates');
+    apiFetch<Array<Candidate>>('/api/candidates');
 
 export const getResults = () =>
-    apiFetch<ResultResponse>('api/results');
+    apiFetch<ResultResponse>('/api/results');
 
 
 // ======================== VOTER
 export const voterLogin = (payload: VoterLoginRequest) =>
-    apiFetch<VoterLoginResponse>('api/auth/login', { method: 'POST', body: payload});
+    apiFetch<VoterLoginResponse>('/api/auth/login', { method: 'POST', body: payload});
 
 export const getVoterMe = (token: string) =>
-    apiFetch<VoterPublic>('api/voter/me', { token });
+    apiFetch<VoterPublic>('/api/voter/me', { token });
 
 export const submitVote = (token: string, payload: VoterRequest) =>
-    apiFetch<VoterResponse>('api/vote', { method: 'POST', body: payload, token });
+    apiFetch<VoterResponse>('/api/vote', { method: 'POST', body: payload, token });
 
 
 
 // ========================== ADMIN
 export const adminLogin = (payload: AdminLoginRequest) =>
-    apiFetch<AdminLoginResponse>('api/admin/login', { method: 'POST', body: payload });
+    apiFetch<AdminLoginResponse>('/api/admin/login', { method: 'POST', body: payload });
 
 export const getAdminMe = (token: string) =>
-    apiFetch<AdminPublic>('api/admin/me', { token });
+    apiFetch<AdminPublic>('/api/admin/me', { token });
 
 export const updateElection = (token: string, payload: UpdateElectionSettingsRequest) => 
-    apiFetch<ElectionSettings>('api/admin/election', { method: 'PUT', body: payload, token })
+    apiFetch<ElectionSettings>('/api/admin/election', { method: 'PUT', body: payload, token })
