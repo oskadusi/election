@@ -58,7 +58,6 @@ export interface VoterResponse {
   voted_at: string;
 }
 
-
 // ================= ADMIN
 export interface AdminPublic {
   username: string;
@@ -77,7 +76,6 @@ export interface UpdateElectionSettingsRequest {
   end_at: string | null;
   publish_results: boolean;
 }
-
 
 // ========= err
 export interface ApiErrorBody {
