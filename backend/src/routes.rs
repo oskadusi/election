@@ -339,7 +339,7 @@ pub async fn get_results(
   drop(cache);
 
   let results = sqlx::query_as::<_, CandidateResult>("
-  SELECT c.id AS candidate_id, c.number, c.leader, c.co_leader, COUNT(v.id) AS vote_count 
+  SELECT c.id AS candidate_id, c.number, c.leader, c.co_leader, COUNT(v.id) AS votes_count 
   FROM candidates c
   LEFT JOIN votes v ON v.candidate_id = c.id
   GROUP BY c.id 
